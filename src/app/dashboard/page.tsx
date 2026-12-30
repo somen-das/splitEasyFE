@@ -145,7 +145,11 @@ export default function DashboardPage() {
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/90 px-4 py-3 backdrop-blur-md safe-pt">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 rounded-xl transition hover:opacity-80"
+            aria-label="Go to SplitEasy home page"
+          >
             <BrandLogo size={34} />
             <div>
               <h1 className="text-base font-extrabold leading-tight tracking-tight text-slate-900">
@@ -153,7 +157,7 @@ export default function DashboardPage() {
               </h1>
               <p className="text-[11px] font-medium text-slate-500">Hi, {user.name.split(' ')[0]}</p>
             </div>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-2">
             <NotificationBell />
@@ -264,9 +268,9 @@ export default function DashboardPage() {
           </button>
         </form>
 
-        {/* Personal 365-Day Savings Tracker Card */}
-        {(user?.email === 'nssomen@gmail.com' || user?.email === 'baishalipandit123@gmail.com') && 
-        (<Link
+        {/* Personal 365-Day Savings Tracker Card (shown only when backend grants access) */}
+        {savings && (
+        <Link
           href="/calculators/365-day-savings-challenge"
           className="flex items-center gap-3.5 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
         >
@@ -276,10 +280,10 @@ export default function DashboardPage() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-bold text-slate-900">
-                {savings?.goalName || 'My 365-Day Savings Tracker'}
+                {savings.goalName || 'My 365-Day Savings Tracker'}
               </p>
               <span className="shrink-0 text-xs font-extrabold text-emerald-700">
-                {formatINR(savings?.savedSoFar || 0)}
+                {formatINR(savings.savedSoFar || 0)}
               </span>
             </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
@@ -287,7 +291,7 @@ export default function DashboardPage() {
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all"
                 style={{
                   width: `${
-                    savings && savings.totalGoal > 0
+                    savings.totalGoal > 0
                       ? Math.min(100, (savings.savedSoFar / savings.totalGoal) * 100)
                       : 0
                   }%`,
@@ -295,14 +299,12 @@ export default function DashboardPage() {
               />
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              {savings
-                ? `${savings.daysCompleted}/365 days · ${savings.currentStreak}d streak · Goal ${formatINR(savings.totalGoal)}`
-                : 'Personal cloud-synced daily savings tracker'}
+              {`${savings.daysCompleted}/365 days · ${savings.currentStreak}d streak · Goal ${formatINR(savings.totalGoal)}`}
             </p>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
-        </Link>)
-}
+        </Link>
+        )}
         {error && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
             <p>{error}</p>

@@ -22,7 +22,7 @@ export default function robots(): MetadataRoute.Robots {
         '/terms',
         '/login',
       ],
-      disallow: ['/dashboard', '/group/', '/join/'],
+      disallow: ['/dashboard', '/group/', '/join/', '/calculators/365-day-savings-challenge'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

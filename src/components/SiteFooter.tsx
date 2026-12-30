@@ -45,8 +45,8 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/calculators/365-day-savings-challenge" className="transition hover:text-emerald-700">
-                  365-Day Savings Tracker
+                <Link href="/calculators/salary-budget-planner" className="transition hover:text-emerald-700">
+                  Salary Budget Planner
                 </Link>
               </li>
               <li>

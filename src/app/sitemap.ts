@@ -14,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/calculators/trip-budget-splitter', priority: 0.9, changeFrequency: 'monthly' },
     { path: '/calculators/roommate-rent-splitter', priority: 0.9, changeFrequency: 'monthly' },
     { path: '/calculators/restaurant-bill-splitter', priority: 0.9, changeFrequency: 'monthly' },
-    { path: '/calculators/365-day-savings-challenge', priority: 0.9, changeFrequency: 'monthly' },
+    { path: '/calculators/salary-budget-planner', priority: 0.9, changeFrequency: 'monthly' },
     { path: '/templates', priority: 0.85, changeFrequency: 'monthly' },
     { path: '/guides', priority: 0.9, changeFrequency: 'weekly' },
     { path: '/how-it-works', priority: 0.8, changeFrequency: 'monthly' },

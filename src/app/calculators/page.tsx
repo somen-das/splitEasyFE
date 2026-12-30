@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Home, PiggyBank, Plane, Utensils } from 'lucide-react';
+import { ArrowRight, Home, Plane, Utensils, Wallet } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Free Bill & Budget Split Calculators — SplitEasy',
   description:
-    'Free online calculators with no login required: Trip Budget Splitter, Roommate Rent & Utility Splitter, Restaurant Bill & Tip Splitter, and 365-Day Savings Challenge Tracker.',
+    'Free online calculators with no login required: Trip Budget Splitter, Roommate Rent & Utility Splitter, Restaurant Bill & Tip Splitter, and Salary Budget & Emergency Fund Planner.',
 };
 
 const TOOLS = [
@@ -34,6 +34,14 @@ const TOOLS = [
     tag: 'Dining',
     description:
       'Add food subtotal, GST (5%, 12%, 18%, or custom), and optional tip to get the exact grand total and per-head amount in seconds.',
+  },
+  {
+    href: '/calculators/salary-budget-planner',
+    icon: Wallet,
+    title: 'Salary Budget & Emergency Fund Planner',
+    tag: 'Personal Finance',
+    description:
+      'Plan your monthly salary across Needs, balanced-life Wants, SIP/Savings, and a 3–12 month Emergency Fund—plus a salary-wise guide for ₹15k to ₹1.5L.',
   },
   // {
   //   href: '/calculators/365-day-savings-challenge',

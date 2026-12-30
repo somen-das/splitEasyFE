@@ -293,11 +293,11 @@ export default function HomePage() {
                 No Login Required
               </p>
               <h3 className="mt-2 text-lg font-extrabold text-slate-900 group-hover:text-emerald-800">
-                4 Free Bill Calculators
+                4 Free Money Calculators
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                Trip Budget Splitter, Roommate Rent &amp; Utility Splitter, Restaurant GST &amp; Tip
-                Splitter, and 365-Day Savings Challenge Tracker.
+                Trip Budget Splitter, Roommate Rent Splitter, Restaurant GST &amp; Tip Splitter, and
+                Salary Budget &amp; Emergency Fund Planner.
               </p>
               <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-emerald-700">
                 Open Calculators
