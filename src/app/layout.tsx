@@ -4,6 +4,7 @@ import { AuthProvider } from '@/components/AuthContext';
 import { ToastProvider } from '@/components/Toast';
 import { RealtimeProvider } from '@/components/RealtimeProvider';
 import { PwaRegister } from '@/components/PwaRegister';
+import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 
 export const metadata: Metadata = {
   title: 'SplitEasy — Group Expense Splitter',
@@ -51,6 +52,7 @@ export default function RootLayout({
             <RealtimeProvider>
               <PwaRegister />
               {children}
+              <InstallPwaBanner />
             </RealtimeProvider>
           </ToastProvider>
         </AuthProvider>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BellOff, BellRing, Loader2 } from 'lucide-react';
 import { api, getErrorMessage } from '@/lib/api';
+import { SW_URL } from '@/components/PwaRegister';
 import { useToast } from '@/components/Toast';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -83,8 +84,8 @@ export function PushToggleButton() {
         return;
       }
 
-      // Ensure Service Worker is registered even during local development
-      const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      // Ensure Service Worker is registered using the matching dev/prod URL
+      const registration = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
       await navigator.serviceWorker.ready;
 
       let subscription = await registration.pushManager.getSubscription();
