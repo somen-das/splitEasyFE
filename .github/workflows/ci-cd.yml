@@ -1,0 +1,61 @@
+name: Frontend CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-cicd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: PWA Check, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate PWA manifest & service worker
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('public/manifest.json','utf8')); console.log('manifest.json OK')"
+          node --check public/sw.js
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Build Next.js production app
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api' }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000' }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL || 'support@spliteasy.app' }}
+        run: npm run build
+
+  deploy:
+    name: Deploy Frontend
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger frontend deploy hook (Vercel / Netlify)
+        env:
+          FRONTEND_HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$FRONTEND_HOOK" ]; then
+            echo "FRONTEND_DEPLOY_HOOK_URL secret is not set yet — skipping deploy."
+            exit 0
+          fi
+          curl -fsS -X POST "$FRONTEND_HOOK"
+          echo "Frontend deployment triggered."
