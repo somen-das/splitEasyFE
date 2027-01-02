@@ -50,6 +50,18 @@ export function SiteHeader() {
               </Link>
             );
           })}
+          {!loading && user && (
+            <Link
+              href="/daily"
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                pathname.startsWith('/daily')
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Daily Hub
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -94,6 +106,19 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            {!loading && user && (
+              <Link
+                href="/daily"
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  pathname.startsWith('/daily')
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Daily Hub
+              </Link>
+            )}
             <Link
               href={ctaHref}
               onClick={() => setMobileOpen(false)}
@@ -101,7 +126,19 @@ export function SiteHeader() {
             >
               {ctaLabel}
             </Link>
-          </nav>
+            {!loading && user && (
+            <Link
+              href="/daily"
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                pathname.startsWith('/daily')
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Daily Hub
+            </Link>
+          )}
+        </nav>
         </div>
       )}
     </header>

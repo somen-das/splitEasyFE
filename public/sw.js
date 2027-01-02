@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const SHELL_CACHE = `spliteasy-shell-${CACHE_VERSION}`;
 const PAGES_CACHE = `spliteasy-pages-${CACHE_VERSION}`;
 const STATIC_CACHE = `spliteasy-static-${CACHE_VERSION}`;
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
 const PRECACHE_PAGES = [
   '/',
   '/dashboard',
+  '/daily',
   '/calculators',
   '/calculators/trip-budget-splitter',
   '/calculators/roommate-rent-splitter',

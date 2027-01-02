@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Award,
   ChevronRight,
+  Flame,
   History,
   KeyRound,
   Loader2,
@@ -13,8 +15,10 @@ import {
   Plus,
   Receipt,
   Smartphone,
+  Sparkles,
   UserPlus,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
@@ -29,7 +33,7 @@ import { useRealtime } from '@/components/RealtimeProvider';
 import { useToast } from '@/components/Toast';
 import { api, getErrorMessage } from '@/lib/api';
 import { extractInviteCode, formatINR } from '@/lib/format';
-import type { Group, SavingsChallenge } from '@/types';
+import type { DailyHubResponse, Group, SavingsChallenge } from '@/types';
 
 function formatClosedDate(iso?: string | null): string {
   if (!iso) return 'Closed';
@@ -51,6 +55,7 @@ export default function DashboardPage() {
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [savings, setSavings] = useState<SavingsChallenge | null>(null);
+  const [dailyHub, setDailyHub] = useState<DailyHubResponse | null>(null);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
 
@@ -64,12 +69,14 @@ export default function DashboardPage() {
   const loadGroups = useCallback(async () => {
     setError('');
     try {
-      const [groupsRes, savingsRes] = await Promise.all([
+      const [groupsRes, savingsRes, dailyRes] = await Promise.all([
         api.get<{ groups: Group[] }>('/groups'),
         api.get<{ challenge: SavingsChallenge }>('/savings').catch(() => null),
+        api.get<DailyHubResponse>('/daily').catch(() => null),
       ]);
       setGroups(groupsRes.data.groups || []);
       if (savingsRes?.data?.challenge) setSavings(savingsRes.data.challenge);
+      if (dailyRes?.data) setDailyHub(dailyRes.data);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load groups'));
     } finally {
@@ -178,9 +185,94 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Switcher between Trips & Daily Hub */}
+        <div className="mt-2.5 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+          <span className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-xs font-bold text-emerald-700 shadow-sm">
+            <Users className="h-3.5 w-3.5" />
+            Groups &amp; Trips
+          </span>
+          <Link
+            href="/daily"
+            className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold text-slate-600 transition hover:text-emerald-700"
+          >
+            <Flame className="h-3.5 w-3.5 text-amber-500" />
+            Daily Hub
+            {dailyHub && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                {dailyHub.streak.currentStreak}d
+              </span>
+            )}
+          </Link>
+        </div>
       </header>
 
       <main className="flex-1 space-y-5 px-4 pb-24 pt-4">
+        {/* Today's Habit Hub Quick Strip */}
+        <Link
+          href="/daily"
+          className="block rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
+                <Flame className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-extrabold text-slate-900">
+                  Today&apos;s Habit Hub
+                  {dailyHub && !dailyHub.streak.checkedInToday && (
+                    <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                      Check-in due
+                    </span>
+                  )}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Safe-to-Spend · Goal Jars · Poll · Karma
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </div>
+
+          {dailyHub && (
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-white/90 px-2.5 py-2 ring-1 ring-slate-200/70">
+                <p className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                  <Wallet className="h-3 w-3 text-emerald-600" />
+                  Safe Today
+                </p>
+                <p className="mt-0.5 truncate text-xs font-extrabold text-slate-900">
+                  {dailyHub.pocket.monthlyBudget > 0
+                    ? formatINR(dailyHub.pocket.remainingToday)
+                    : 'Set budget'}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white/90 px-2.5 py-2 ring-1 ring-slate-200/70">
+                <p className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                  <Sparkles className="h-3 w-3 text-violet-600" />
+                  Mystery
+                </p>
+                <p className="mt-0.5 truncate text-xs font-extrabold text-slate-900">
+                  {dailyHub.dailyMystery.claimed
+                    ? 'Claimed'
+                    : `Win ${formatINR(dailyHub.dailyMystery.amount)}`}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white/90 px-2.5 py-2 ring-1 ring-slate-200/70">
+                <p className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                  <Award className="h-3 w-3 text-amber-600" />
+                  Karma
+                </p>
+                <p className="mt-0.5 truncate text-xs font-extrabold text-slate-900">
+                  {dailyHub.karma.score}/100
+                </p>
+              </div>
+            </div>
+          )}
+        </Link>
         {/* UPI Reminder Banner */}
         {!user.upiId && (
           <button

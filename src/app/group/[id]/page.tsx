@@ -7,8 +7,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  BellRing,
   Check,
   CheckCircle2,
+  ClipboardList,
   Copy,
   History,
   Loader2,
@@ -29,6 +31,7 @@ import { Avatar } from '@/components/Avatar';
 import { AddExpenseModal } from '@/components/AddExpenseModal';
 import { CloseTripModal } from '@/components/CloseTripModal';
 import { ConfirmPaymentModal } from '@/components/ConfirmPaymentModal';
+import { GroupTallyTab } from '@/components/GroupTallyTab';
 import { InviteFriendsModal } from '@/components/InviteFriendsModal';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ProfileModal } from '@/components/ProfileModal';
@@ -48,9 +51,10 @@ import type {
   Group,
   SettlementsResponse,
   SettlementTransaction,
+  TallyItem,
 } from '@/types';
 
-type ActiveTab = 'expenses' | 'settle';
+type ActiveTab = 'expenses' | 'tally' | 'settle';
 
 function formatClosedTimestamp(iso?: string | null): string {
   if (!iso) return '';
@@ -75,8 +79,10 @@ export default function GroupWorkspacePage() {
   const [tab, setTab] = useState<ActiveTab>('expenses');
   const [group, setGroup] = useState<Group | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [tallyItems, setTallyItems] = useState<TallyItem[]>([]);
   const [settlements, setSettlements] = useState<SettlementsResponse | null>(null);
   const [totalSpent, setTotalSpent] = useState(0);
+  const [nudgingUserId, setNodgingUserId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -100,16 +106,20 @@ export default function GroupWorkspacePage() {
       setError('');
 
       try {
-        const [groupRes, expensesRes, settlementsRes] = await Promise.all([
+        const [groupRes, expensesRes, settlementsRes, tallyRes] = await Promise.all([
           api.get<{ group: Group }>(`/groups/${groupId}`),
           api.get<{ expenses: Expense[]; totalSpent: number }>(`/groups/${groupId}/expenses`),
           api.get<SettlementsResponse>(`/groups/${groupId}/settlements`),
+          api.get<{ items: TallyItem[] }>(`/groups/${groupId}/tally`).catch(() => ({
+            data: { items: [] },
+          })),
         ]);
 
         setGroup(groupRes.data.group);
         setExpenses(expensesRes.data.expenses || []);
         setTotalSpent(expensesRes.data.totalSpent || 0);
         setSettlements(settlementsRes.data);
+        setTallyItems(tallyRes.data.items || []);
       } catch (err) {
         setError(getErrorMessage(err, 'Failed to load group workspace'));
       } finally {
@@ -259,6 +269,22 @@ export default function GroupWorkspacePage() {
     }
   };
 
+  const handleNudgeDebtor = async (toUserId: string, name: string) => {
+    if (isClosed) return;
+    setNodgingUserId(toUserId);
+    try {
+      const { data } = await api.post<{ message: string }>(
+        `/groups/${groupId}/settlements/nudge`,
+        { toUserId }
+      );
+      showToast(data.message || `Sent reminder to ${name.split(' ')[0]}!`);
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not send reminder'), 'error');
+    } finally {
+      setNodgingUserId(null);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <AppShell>
@@ -369,13 +395,13 @@ export default function GroupWorkspacePage() {
           </div>
         </div>
 
-        {/* Two Tabs */}
+        {/* Three Tabs */}
         <div className="px-4 pb-3">
-          <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+          <div className="grid grid-cols-3 rounded-2xl bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setTab('expenses')}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition ${
+              className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
                 tab === 'expenses'
                   ? 'bg-white text-emerald-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
@@ -386,8 +412,25 @@ export default function GroupWorkspacePage() {
             </button>
             <button
               type="button"
+              onClick={() => setTab('tally')}
+              className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
+                tab === 'tally'
+                  ? 'bg-white text-emerald-700 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <ClipboardList className="h-4 w-4" />
+              Daily Tally
+              {tallyItems.some((item) => item.count > 0) && (
+                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-emerald-800">
+                  {tallyItems.reduce((sum, item) => sum + item.count, 0)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('settle')}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition ${
+              className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
                 tab === 'settle'
                   ? 'bg-white text-emerald-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
@@ -705,6 +748,19 @@ export default function GroupWorkspacePage() {
               )}
             </section>
           </div>
+        ) : tab === 'tally' ? (
+          <GroupTallyTab
+            groupId={groupId}
+            members={group.members}
+            currentUserId={user._id}
+            items={tallyItems}
+            isClosed={Boolean(isClosed)}
+            onRefresh={() => loadWorkspace(false)}
+            onConvertedToExpense={async () => {
+              await loadWorkspace(false);
+              setTab('expenses');
+            }}
+          />
         ) : (
           /* Settle Up Tab */
           <div className="space-y-4">
@@ -875,14 +931,30 @@ export default function GroupWorkspacePage() {
                         <div className="mt-3.5 space-y-2">
                           {isReceiverMe ? (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => setActivePaymentTx(tx)}
-                                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
-                              >
-                                <CheckCircle2 className="h-4 w-4" />
-                                Mark as Paid (Received)
-                              </button>
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setActivePaymentTx(tx)}
+                                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                                >
+                                  <CheckCircle2 className="h-4 w-4" />
+                                  Mark as Paid (Received)
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={nudgingUserId === tx.fromId}
+                                  onClick={() => handleNudgeDebtor(tx.fromId, tx.fromName)}
+                                  className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
+                                  title={`Send friendly reminder to ${tx.fromName.split(' ')[0]}`}
+                                >
+                                  {nudgingUserId === tx.fromId ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <BellRing className="h-3.5 w-3.5" />
+                                  )}
+                                  Nudge
+                                </button>
+                              </div>
                               {!tx.toUpi && (
                                 <button
                                   type="button"
