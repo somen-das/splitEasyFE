@@ -98,7 +98,7 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
       return 'Request timed out. Please check your connection.';
     }
     if (!error.response) {
-      return 'Cannot reach the SplitEasy server. Please verify the API is running.';
+      return '.';
     }
   }
   if (error instanceof Error && error.message) {

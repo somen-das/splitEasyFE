@@ -8,6 +8,7 @@ import {
   Cloud,
   Flame,
   Loader2,
+  Lock,
   RotateCcw,
   Save,
   Sparkles,
@@ -21,9 +22,22 @@ import { formatINR } from '@/lib/format';
 import type { SavingsChallenge, SavingsCompletedDay } from '@/types';
 
 const LOCAL_STORAGE_KEY = 'spliteasy_365_checked_days';
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+function getIstDateKey(value: Date | string = new Date()): string {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function isSavedTodayIst(savedAt?: string | null): boolean {
+  if (!savedAt) return false;
+  const savedKey = getIstDateKey(savedAt);
+  return Boolean(savedKey) && savedKey === getIstDateKey();
+}
 
 function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getIstDateKey();
 }
 
 function getDateForDay(startDate: string, day: number): string {
@@ -240,6 +254,12 @@ export function SavingsChallengeCalculator() {
   };
 
   const handleToggleDay = async (day: number) => {
+    const existingEntry = completedMap.get(day);
+    if (existingEntry && !isSavedTodayIst(existingEntry.savedAt)) {
+      showToast('Past saved days are locked and can only be edited or removed today (IST).', 'info');
+      return;
+    }
+
     if (!user) {
       const exists = completedMap.has(day);
       const nextDays = exists
@@ -638,7 +658,7 @@ export function SavingsChallengeCalculator() {
             <h3 className="text-lg font-extrabold text-slate-900">Interactive 365-Day Grid</h3>
             <p className="text-xs text-slate-500">
               {user
-                ? 'Every tap syncs straight to your account.'
+                ? 'Every tap syncs straight to your account. Saved days can only be edited or removed on the same day (IST).'
                 : 'Stored locally in this browser until you sign in.'}
             </p>
           </div>
@@ -674,6 +694,7 @@ export function SavingsChallengeCalculator() {
               ))}
             </div>
 
+            {/* Reset button temporarily commented out to prevent accidental wipes
             {completedEntries.length > 0 && (
               <button
                 type="button"
@@ -693,6 +714,7 @@ export function SavingsChallengeCalculator() {
                 {confirmReset ? 'Confirm Reset' : 'Reset'}
               </button>
             )}
+            */}
           </div>
         </div>
 
@@ -705,6 +727,7 @@ export function SavingsChallengeCalculator() {
             {visibleDays.map((item) => {
               const savedEntry = completedMap.get(item.day);
               const done = Boolean(savedEntry);
+              const isLocked = done && !isSavedTodayIst(savedEntry?.savedAt);
               const isToday = item.day === todayDayNum;
               const isBusy = togglingDay === item.day;
               const displayAmount =
@@ -716,19 +739,23 @@ export function SavingsChallengeCalculator() {
                 <button
                   key={item.day}
                   type="button"
-                  disabled={isBusy}
+                  disabled={isBusy || isLocked}
                   onClick={() => handleToggleDay(item.day)}
-                  title={`Day ${item.day}${item.dateLabel ? ` (${item.dateLabel})` : ''}: ${formatINR(displayAmount)}`}
+                  title={`Day ${item.day}${item.dateLabel ? ` (${item.dateLabel})` : ''}: ${formatINR(displayAmount)}${isLocked ? ' — Locked (past date)' : done ? ' — Tap to undo (today only)' : ''}`}
                   className={`relative flex flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition ${
-                    done
-                      ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
-                      : isToday
-                        ? 'border-amber-400 bg-amber-50 text-amber-950 ring-2 ring-amber-400/30'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60'
+                    isLocked
+                      ? 'cursor-not-allowed border-emerald-600/80 bg-emerald-700/95 text-white shadow-sm'
+                      : done
+                        ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
+                        : isToday
+                          ? 'border-amber-400 bg-amber-50 text-amber-950 ring-2 ring-amber-400/30'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60'
                   }`}
                 >
                   {isBusy ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : isLocked ? (
+                    <Lock className="absolute right-1 top-1 h-2.5 w-2.5 opacity-90" />
                   ) : done ? (
                     <Check className="absolute right-1 top-1 h-2.5 w-2.5 stroke-[3]" />
                   ) : null}

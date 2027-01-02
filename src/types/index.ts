@@ -130,7 +130,8 @@ export interface AppNotification {
     | 'PAYMENT_UNDONE'
     | 'MEMBER_JOINED'
     | 'TRIP_CLOSED'
-    | 'GROUP_INVITE';
+    | 'GROUP_INVITE'
+    | 'SAVINGS_REMINDER';
   title: string;
   body: string;
   url: string;
