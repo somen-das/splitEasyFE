@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.spliteasy_flax_eight.twa",
+        "sha256_cert_fingerprints": ["A6:5B:75:37:2A:55:45:F4:D4:42:01:87:0F:8A:45:1D:DD:5B:27:CB:5B:29:A6:64:2A:CB:84:E5:1F:BD:02:21"]
+      }
+    }]
